@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "camscan"
+version = "0.1.0"
+description = "Find IP cameras on your local network and check their RTSP streams from the command line."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Brandon" }]
+keywords = ["rtsp", "onvif", "ip-camera", "nvr", "network-scan", "security-camera"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+
+[project.scripts]
+camscan = "camscan.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["camscan*"]

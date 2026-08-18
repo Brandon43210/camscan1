@@ -1,0 +1,54 @@
+name: Build standalone binaries
+
+# Builds a self-contained executable for each OS on that OS's own runner.
+# This is the correct way to produce a real Windows .exe -- PyInstaller
+# bundles a platform-specific interpreter and cannot cross-compile from
+# Linux to Windows.
+#
+# Push a tag like "v0.1.0" to trigger a release build, or run manually
+# from the Actions tab.
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: camscan.exe
+            asset_name: camscan-windows.exe
+          - os: macos-latest
+            artifact_name: camscan
+            asset_name: camscan-macos
+          - os: ubuntu-latest
+            artifact_name: camscan
+            asset_name: camscan-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: pip install pyinstaller -e .
+
+      - name: Build standalone binary
+        run: pyinstaller --onefile --name camscan --console -p . camscan/__main__.py
+
+      - name: Rename artifact
+        shell: bash
+        run: |
+          mkdir -p out
+          cp dist/${{ matrix.artifact_name }} out/${{ matrix.asset_name }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset_name }}
+          path: out/${{ matrix.asset_name }}
