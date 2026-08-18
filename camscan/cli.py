@@ -145,9 +145,53 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv=None) -> int:
+def _interactive_fallback() -> int:
+    """
+    Entry point for when camscan.exe is double-clicked with no arguments.
+
+    A double-clicked console app on Windows opens a brand new window with
+    no attached command; without this, argparse would immediately error
+    on the missing subcommand and Windows would close that window before
+    anyone could read it. Instead, ask for a subnet right in the window
+    and keep it open afterward.
+    """
+    print("camscan - find and test IP cameras on your local network")
+    print("=" * 58)
+    print()
+    print("You launched this by double-clicking, so there's no command")
+    print("attached yet. Enter a subnet to scan, e.g. 192.168.1.0/24")
+    print("(check 'ipconfig' in a terminal if you're not sure of yours),")
+    print("or press Enter with nothing typed to exit.")
+    print()
+    cidr = input("Subnet to scan: ").strip()
+    if not cidr:
+        print("No subnet entered, exiting.")
+        input("Press Enter to close this window...")
+        return 0
+
     parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(["scan", cidr])
+        exit_code = args.func(args)
+    except SystemExit as e:
+        exit_code = e.code or 1
+    except Exception as e:
+        print(f"\nError: {e}")
+        exit_code = 1
+
+    print()
+    input("Press Enter to close this window...")
+    return exit_code
+
+
+def main(argv=None) -> int:
+    args_list = argv if argv is not None else sys.argv[1:]
+
+    if not args_list and sys.platform == "win32":
+        return _interactive_fallback()
+
+    parser = build_parser()
+    args = parser.parse_args(args_list)
     try:
         return args.func(args)
     except KeyboardInterrupt:
